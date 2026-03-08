@@ -4,7 +4,7 @@ BAUD = 115200
 TARGET = lcd_bm
 
 all:
-	avr-gcc -DF_CPU=16000000UL -mmcu=$(MCU) -O2 $(TARGET).c -o $(TARGET).out
+	avr-gcc -I. -DF_CPU=16000000UL -mmcu=$(MCU) -O2 $(TARGET).c -o $(TARGET).out
 		# This complies the code
 		# -mmcu target microcontroller
 		# -o output file

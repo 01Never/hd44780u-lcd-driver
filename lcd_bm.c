@@ -2,6 +2,8 @@
 #include <avr/interrupt.h>
 #include <util/delay.h>
 
+#include "lcd_mc.h"
+
 void setbits( int letter, int hl ) {	
 	PORTD = 0;
 
@@ -19,15 +21,16 @@ void setbits( int letter, int hl ) {
 	}
 }
 
-void sendbits() {
-    _delay_us(1);
+void sendbits()
+{
 	PORTB |= (1 << PORTB3);
     _delay_us(1);
 	PORTB &= ~(1 << PORTB3);
     _delay_us(150);
 }
 
-void lcd_print( char* letter, int len){
+void lcd_print( char* letter, int len)
+{
     PORTB |= (1 << PORTB4);
 	for( int i = 0; i < len; i++){
 		setbits( letter[i], 1 );
@@ -38,7 +41,8 @@ void lcd_print( char* letter, int len){
 	}
 }	
 
-void lcd_init() {
+void lcd_init() 
+{
     PORTD = 0;
 	DDRD |= (1 << DDD2);
 	DDRD |= (1 << DDD3);
@@ -83,11 +87,12 @@ void lcd_init() {
 
 }
 
-int main() {
+int main() 
+{
 	char msg[] = "Ale+Melly=Nabi";
     
     lcd_init();
 	PORTB |= (1 << PORTB4);
-	lcd_print(msg, 14);
+	lcd_print(msg, 3);
 
 }
