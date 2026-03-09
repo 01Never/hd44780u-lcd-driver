@@ -1,7 +1,17 @@
 MCU = atmega328p
-PORT = /dev/ttyUSB0
+PORT = COM7
 BAUD = 115200
 TARGET = lcd_bm
+
+# Detect OS for compile_commands generation tool
+ifeq ($(OS),Windows_NT)
+	COMPILE_DB = compiledb make
+else
+	COMPILE_DB = bear -- make
+endif
+
+compile_commands:
+	$(COMPILE_DB)
 
 all:
 	avr-gcc -I. -DF_CPU=16000000UL -mmcu=$(MCU) -O2 $(TARGET).c -o $(TARGET).out

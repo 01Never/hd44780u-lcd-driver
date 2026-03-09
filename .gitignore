@@ -1,0 +1,15 @@
+# Build outputs
+*.out
+*.hex
+*.elf
+*.map
+
+# Generated — do not commit, regenerate locally (see docs/workflow.md)
+compile_commands.json
+.cache/
+
+# Editor
+.vscode/
+
+# Documentation (local only)
+docs/
