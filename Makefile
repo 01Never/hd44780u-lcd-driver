@@ -1,7 +1,18 @@
-MCU = atmega328p
-PORT = COM7
-BAUD = 115200
+MCU    = atmega328p
+PORT   = COM7
+BAUD   = 115200
 TARGET = lcd_bm
+
+# Every .c file that belongs in the build
+SRCS = lcd_bm.c \
+       lcd.c    \
+       gpio.c
+
+# Derive object file names: lcd_bm.c → lcd_bm.o, etc.
+OBJS = $(SRCS:.c=.o)
+
+# Flags shared by every compile step
+CFLAGS = -I. -DF_CPU=16000000UL -mmcu=$(MCU) -O2
 
 # Detect OS for compile_commands generation tool
 ifeq ($(OS),Windows_NT)
@@ -10,31 +21,49 @@ else
 	COMPILE_DB = bear -- make
 endif
 
-compile_commands:
-	$(COMPILE_DB)
+# ── Top-level target ───────────────────────────────────────────────────────────
 
-all:
-	avr-gcc -I. -DF_CPU=16000000UL -mmcu=$(MCU) -O2 $(TARGET).c -o $(TARGET).out
-		# This complies the code
-		# -mmcu target microcontroller
-		# -o output file
-	
-	avr-objcopy -O ihex -j.text -j.data $(TARGET).out $(TARGET).hex
-		# This converts binary to a format supported by the uploader
-		# -O output format
-		# -j include only this section ending in .abc
-		#  input file
-		#  output file
+all: $(TARGET).hex
+
+compile_commands:
+	$(COMPILE_DB) all
+
+# ── Link: combine all .o files into one .out ──────────────────────────────────
+
+$(TARGET).out: $(OBJS)
+	avr-gcc $(CFLAGS) $^ -o $@
+	# $^ expands to every prerequisite (all .o files)
+	# This is the link step — it joins the compiled units into one binary
+
+# ── Compile: turn each .c into a .o ──────────────────────────────────────────
+
+%.o: %.c
+	avr-gcc $(CFLAGS) -c $< -o $@
+	# -c  compile only, do not link
+	# $<  the single .c file being compiled (one at a time)
+	# $@  the .o output file
+
+# ── Hex: convert the linked binary to Intel HEX for the programmer ────────────
+
+$(TARGET).hex: $(TARGET).out
+	avr-objcopy -O ihex -j .text -j .data $< $@
+	# -O ihex   output format understood by avrdude
+	# -j .text  include the program code section
+	# -j .data  include initialised variables section
+
+# ── Flash: build then upload ──────────────────────────────────────────────────
 
 flash: all
 	avrdude -c arduino -P $(PORT) -b $(BAUD) -p $(MCU) -D -U flash:w:$(TARGET).hex:i
-		# the uploader
-		# -c programmer type (Arduino bootloader)
-		# -P serial port
-		# -b baud rate
-		# -p chip type
-		# -D disables auto erase (optional, keeps EEPROM)
-		# -U write thte hec file to flash
+	# -c arduino  use the Arduino bootloader protocol
+	# -P          serial port
+	# -b          baud rate
+	# -p          target chip
+	# -D          skip auto-erase (preserves EEPROM)
+	# -U          write the hex file to flash memory
+
+# ── Clean ─────────────────────────────────────────────────────────────────────
 
 clean:
-	rm -f *.out *.hex
+	rm -f *.out *.hex *.o
+	# Also removes .o files now that we generate them
